@@ -4,12 +4,18 @@ name: Web version on GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [welding_types_v0]
     paths:
       - "web/**"
       - "assets/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+    inputs:
+      masterdata_branch:
+        description: "CagtayFabry/bam-masterdata branch to generate BAM Data Store types from"
+        required: false
+        default: "add_welding_types_v0"
+        type: string
 
 permissions:
   contents: read
@@ -35,6 +41,14 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - name: Generate BAM Data Store types from bam-masterdata
+        env:
+          MASTERDATA_REPO: https://github.com/CagtayFabry/bam-masterdata.git
+          MASTERDATA_BRANCH: ${{ inputs.masterdata_branch || 'add_welding_types_v0' }}
+        run: |
+          rm -rf /tmp/bam-masterdata
+          git clone --depth 1 --branch "$MASTERDATA_BRANCH" "$MASTERDATA_REPO" /tmp/bam-masterdata
+          python3 scripts/bam-types.py /tmp/bam-masterdata
       - run: npm run typecheck
       - run: npm test
       # prebuild downloads PMDco 3.1.2 and copies it into the site.
